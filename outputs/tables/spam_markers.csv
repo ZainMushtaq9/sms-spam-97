@@ -1,0 +1,11 @@
+marker,ham_count,ham_pct,spam_count,spam_pct
+has_url (http/www),2,0.04,107,14.32
+has_long_digit_run,3,0.06,585,78.31
+has_pound_sign,5,0.1,253,33.87
+has_free,59,1.22,170,22.76
+has_win,8,0.17,62,8.3
+has_call,222,4.6,328,43.91
+has_txt,13,0.27,152,20.35
+has_claim,0,0.0,108,14.46
+has_prize,0,0.0,84,11.24
+has_cash,12,0.25,66,8.84

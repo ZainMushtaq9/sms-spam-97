@@ -1,0 +1,3 @@
+label,char_len_mean,char_len_median,word_count_mean,word_count_median,avg_word_len_mean,avg_word_len_median
+ham,71.48,52.0,14.31,11.0,4.17,4.0
+spam,138.67,149.0,23.91,25.0,4.97,4.85
