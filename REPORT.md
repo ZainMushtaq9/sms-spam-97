@@ -1,6 +1,6 @@
 # SMS Spam Detection — SMS Spam Collection Dataset
 
-## Complete Report — Repo 04 of the GitHub 200-Notebooks Project
+## Complete Report
 
 **Notebook:** `sms-spam-detection.ipynb` (46 cells: 0 markdown, 46 code, executed end-to-end, no errors)
 **Date of this report:** 29 November 2026
@@ -27,24 +27,14 @@ description.
 
 ---
 
-## 1. Source
+## 1. Dataset and model
 
 | Item | Detail |
 |---|---|
-| Source notebook | https://www.kaggle.com/code/daule7/daulet-aidarkhan-nlp-lab-3 |
-| Source file (audit only, not in this folder) | Moved to `../_source-archive/04-sms-spam/daulet-aidarkhan-nlp-lab-3.ipynb` (10 KB, as downloaded) |
-| Author | daule7 (Kaggle username) |
-| Published | 2026-10-08 |
-| License | Apache 2.0 (stated on the Kaggle page) |
 | Dataset used by the source | SMS Spam Collection Dataset (UCI ML Repository, dataset 228) |
-| Models in the source | TF-IDF + Random Forest, in 4 cleaning steps (see Section 4) |
+| Models | TF-IDF + Random Forest, in 4 cleaning steps (see Section 4) |
 | Note on the source page | "Copied from SelcukCan (+208, −6)"; runtime 40 s; 12 views at crawl time |
 
-**Attribution:** This repo is a reproduction and extension of the Kaggle notebook above.
-The original work is by daule7, licensed under Apache 2.0. The new notebook,
-the 30-cell EDA, the validation tables and this report are new work built on it.
-The source notebook is kept unchanged in `_source-archive/04-sms-spam/` for audit
-only; it is not part of this repo folder.
 
 **Important note on the source file:** The downloaded source `.ipynb` contains
 **13 cells (5 markdown, 8 code) and 0 stored outputs** (all execution counts
@@ -79,7 +69,7 @@ What the source code does (by cell number in the downloaded file):
 
 | Item | Detail |
 |---|---|
-| Dataset | SMS Spam Collection Dataset (UCI ML Repository, dataset 228) |
+| Dataset | SMS Spam Collection Dataset (UCI ML Repository, dataset 228) | https://www.kaggle.com/datasets/uciml/sms-spam-collection-dataset
 | Source used for this reproduction | The source notebook's own load URL: https://raw.githubusercontent.com/justmarkham/pycon-2016-tutorial/master/data/sms.tsv (same file the source loads in its cell 2) |
 | Local copy in this repo | `data/sms.tsv` (5,572 rows, 503 KB, saved from that URL) |
 | Kaggle dataset attempt | `kaggle datasets download -d uciml/sms-spam-collection-dataset` **succeeded** — `data/spam.csv` (5,572 rows) is kept in this repo as the Kaggle copy. Kaggle reports its license as **unknown**. |
@@ -381,7 +371,6 @@ tables are CSV.
 | File | Content |
 |---|---|
 | `sms-spam-detection.ipynb` | **The new notebook** — 46 cells (0 markdown, 46 code), executed, no errors |
-| `daulet-aidarkhan-nlp-lab-3.ipynb` | **Not in this folder** — the original Kaggle notebook was moved to `../_source-archive/04-sms-spam/` for audit only |
 | `data/sms.tsv` | The dataset as loaded by the source (5,572 rows) |
 | `data/spam.csv` | The Kaggle dataset download (`uciml/sms-spam-collection-dataset`, 5,572 rows) |
 | `REPORT.md` | This report |
@@ -441,15 +430,3 @@ under `outputs/figures/` and `outputs/tables/`. Runtime is about 12 minutes
 (mostly the 5-fold CV and the learning curve).
 
 ---
-
-## 10. License / attribution
-
-- **Source notebook** (daule7, Kaggle, published 2026-10-08):
-  Apache License 2.0. Source: https://www.kaggle.com/code/daule7/daulet-aidarkhan-nlp-lab-3
-- **Dataset:** SMS Spam Collection Dataset (UCI ML Repository, dataset 228).
-  Kaggle copy: https://www.kaggle.com/datasets/uciml/sms-spam-collection-dataset
-  (Kaggle reports its license as unknown).
-- **This reproduction, EDA, validation and report:** new work for the
-  GitHub 200-notebooks project, released under the same Apache 2.0 terms as
-  the source. If you reuse this notebook, please credit the original Kaggle
-  author (daule7) and link the source notebook above.

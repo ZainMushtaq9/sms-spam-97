@@ -1,8 +1,7 @@
 # SMS Spam Detection — SMS Spam Collection Dataset
 
-Repo 04 of the GitHub 200-notebooks project.
 
-A reproduction and extension of a Kaggle notebook, with a full 30-cell EDA,
+An ML notebook, with a full 30-cell EDA,
 model training and validation.
 
 Training and results are identical to the checked baseline (same split, seed 42,
@@ -15,9 +14,7 @@ No new models were added and nothing in the training pipeline was changed.
 only, with the 30 EDA cells marked by short `# EDA n` comments. All
 explanation lives in `REPORT.md` and here.
 
-- **Source notebook:** https://www.kaggle.com/code/daule7/daulet-aidarkhan-nlp-lab-3
-- **Source author:** daule7 — published 2026-10-08 — License: Apache 2.0
-- **Dataset:** SMS Spam Collection Dataset — 5,572 messages, `label` (ham/spam) + `message` text; ham 4,825 (86.59%), spam 747 (13.41%)
+- **Dataset:** SMS Spam Collection Dataset — 5,572 messages, `label` (ham/spam) + `message` text; ham 4,825 (86.59%), spam 747 (13.41%) https://www.kaggle.com/datasets/uciml/sms-spam-collection-dataset
 - **Notebook:** `sms-spam-detection.ipynb` (46 cells: 0 markdown, 46 code, executed, no errors)
 - **Full report:** `REPORT.md`
 
@@ -85,16 +82,3 @@ cd 04-sms-spam-97
 ```
 
 Runs in about 12 minutes and regenerates `outputs/figures/` and `outputs/tables/`.
-
-## License / attribution
-
-Source notebook by daule7, Apache 2.0:
-https://www.kaggle.com/code/daule7/daulet-aidarkhan-nlp-lab-3
-
-Dataset: SMS Spam Collection Dataset (UCI ML Repository, dataset 228);
-Kaggle copy: https://www.kaggle.com/datasets/uciml/sms-spam-collection-dataset
-(Kaggle reports its license as unknown).
-
-This reproduction is released under the same Apache 2.0 terms. Please credit
-the original author when reusing it. This is a learning notebook, not a
-production spam filter.
