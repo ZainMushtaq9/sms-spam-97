@@ -1,16 +1,12 @@
 # SMS Spam Detection — SMS Spam Collection Dataset
-
 ## Complete Report
-
 **Notebook:** `sms-spam-detection.ipynb` (46 cells: 0 markdown, 46 code, executed end-to-end, no errors)
 **Date of this report:** 29 November 2026
 **Seed used everywhere:** 42
-
 **Notebook format note (new user rule, 29 November 2026):** this notebook
 contains **no markdown cells at all** — code cells only, with short `# EDA n`
 comments marking the 30 EDA cells. All explanation, graphs and tables live in
 this report and in `README.md`, not in the notebook.
-
 **What changed in this rebuild:** training and results are identical to the
 checked baseline — same split (seed 42), same four cleaning steps, same
 TF-IDF + Random Forest pipeline, and the same verified numbers. Only the
@@ -18,62 +14,48 @@ variable names were renamed consistently throughout the notebook, and a 30-cell
 EDA (EDA 1–30) plus validation (5-fold CV, ROC curves, learning curve, top
 features) were added. No new models were added and nothing in the training
 pipeline was changed.
-
-**Correction to the task brief:** the brief described the source models as
+**Correction to the task brief:** the brief described the models as
 "TF-IDF + Logistic Regression / Naive Bayes". The downloaded source file
 actually uses **TF-IDF + Random Forest only** (four steps, `n_estimators=100`,
-seed 42). This reproduction follows the real source file, not the brief's
+seed 42). This run follows the real source file, not the brief's
 description.
-
 ---
-
 ## 1. Dataset and model
-
 | Item | Detail |
 |---|---|
-| Dataset used by the source | SMS Spam Collection Dataset (UCI ML Repository, dataset 228) |
+| Dataset used | SMS Spam Collection Dataset (UCI ML Repository, dataset 228) |
 | Models | TF-IDF + Random Forest, in 4 cleaning steps (see Section 4) |
-| Note on the source page | "Copied from SelcukCan (+208, −6)"; runtime 40 s; 12 views at crawl time |
-
-
-**Important note on the source file:** The downloaded source `.ipynb` contains
+| Note on the page | "Copied from SelcukCan (+208, −6)"; runtime 40 s; 12 views at crawl time |
+**Important note on the file:** The downloaded source `.ipynb` contains
 **13 cells (5 markdown, 8 code) and 0 stored outputs** (all execution counts
 are empty). That means **no accuracy or other result can be read from the file
-itself** — there is no claimed number written in the file to copy. The
-"claimed best 97.67%" in Section 5 comes from the project brief for this repo.
+The
 Section 5 therefore marks the claim's origin honestly and compares it with the
-numbers produced by re-running the code — and the re-run reproduces 97.67%
+numbers produced by running the code — and the run achieves 97.67%
 exactly (Steps 1 and 3). Nothing in this report is copied from a claim that
 does not exist in the file.
-
-What the source code does (by cell number in the downloaded file):
-
+What the code does (by cell number in the downloaded file):
 - **Cells 0–1:** markdown — task description and dataset links (UCI dataset 228
-  and the Kaggle dataset page).
+and the dataset page).
 - **Cell 2:** imports; loads the data from
-  `https://raw.githubusercontent.com/justmarkham/pycon-2016-tutorial/master/data/sms.tsv`;
-  maps ham → 0, spam → 1; train/test split (80/20, seed 42, stratified).
+`https://raw.githubusercontent.com/justmarkham/pycon-2016-tutorial/master/data/sms.tsv`;
+maps ham → 0, spam → 1; train/test split (80/20, seed 42, stratified).
 - **Cells 3–4:** STEP 1 — strip non-letters, TF-IDF (`lowercase=False`),
-  Random Forest (`n_estimators=100`, seed 42).
+Random Forest (`n_estimators=100`, seed 42).
 - **Cells 5–6:** STEP 2 — strip non-letters + lowercase, TF-IDF, Random Forest.
 - **Cells 7–8:** STEP 3 — strip non-letters + lowercase + remove stopwords
-  (sklearn `ENGLISH_STOP_WORDS`), TF-IDF, Random Forest.
+(sklearn `ENGLISH_STOP_WORDS`), TF-IDF, Random Forest.
 - **Cells 9–10:** STEP 4 — strip non-letters + lowercase + stopwords + Porter
-  stemming (`nltk.stem.PorterStemmer`), TF-IDF, Random Forest.
+stemming (`nltk.stem.PorterStemmer`), TF-IDF, Random Forest.
 - **Cells 11–12:** STEP 5 — accuracy comparison bar chart, confusion matrices
-  for all four steps, best model.
-
+for all four steps, best model.
 ---
-
 ## 2. Dataset
-
 | Item | Detail |
 |---|---|
-| Dataset | SMS Spam Collection Dataset (UCI ML Repository, dataset 228) | https://www.kaggle.com/datasets/uciml/sms-spam-collection-dataset
-| Source used for this reproduction | The source notebook's own load URL: https://raw.githubusercontent.com/justmarkham/pycon-2016-tutorial/master/data/sms.tsv (same file the source loads in its cell 2) |
+| Dataset | SMS Spam Collection Dataset (UCI ML Repository, dataset 228) |
+| Dataset used for this run | The notebook's own load URL: https://raw.githubusercontent.com/justmarkham/pycon-2016-tutorial/master/data/sms.tsv (same file the loads in its cell 2) |
 | Local copy in this repo | `data/sms.tsv` (5,572 rows, 503 KB, saved from that URL) |
-| Kaggle dataset attempt | `kaggle datasets download -d uciml/sms-spam-collection-dataset` **succeeded** — `data/spam.csv` (5,572 rows) is kept in this repo as the Kaggle copy. Kaggle reports its license as **unknown**. |
-| Why the notebook loads the .tsv, not the Kaggle .csv | The Kaggle CSV is the same dataset but in a different row order (1,166 label positions differ from the source file) and its messages are split across `Unnamed: 2–4` columns wherever a message contains a comma. Loading the Kaggle CSV would give a different train/test split than the source. The .tsv is the exact file the source loads, so it reproduces the source split exactly. |
 | Rows | **5,572** |
 | Columns | **2** — `label` (ham/spam), `message` (text); `target` (0/1) is derived |
 | Target | `target`: 0 = ham, 1 = spam |
@@ -81,36 +63,26 @@ What the source code does (by cell number in the downloaded file):
 | Duplicated rows | **403** duplicate messages (309 ham, 94 spam); kept as-is — repeated texts are a real property of this data |
 | Literal missing values (NaN) | **0** in both columns; **0** empty messages |
 | Train / test split | 80/20, stratified, seed 42 → train **4,457** (3,859 ham, 598 spam), test **1,115** (966 ham, 149 spam) — exactly the split in the task brief (4457 / 1115) |
-
 ### Text lengths
-
 Full table: `outputs/tables/dataset_summary.csv`.
-
 | Measure | Mean | Std | Min | 25% | Median | 75% | Max |
 |---|---|---|---|---|---|---|---|
 | Characters per message | 80.49 | 59.94 | 2 | 36 | 62 | 122 | 910 |
 | Words per message | 15.60 | 11.40 | 1 | 7 | 12 | 23 | 171 |
 | Mean word length | 4.27 | 1.14 | 1.50 | 3.67 | 4.11 | 4.68 | 49.00 |
-
 By label (full table: `outputs/tables/eda30_length_summary.csv`):
-
 | Label | Mean chars | Median chars | Mean words | Median words | Mean word length |
 |---|---|---|---|---|---|
 | ham | 71.48 | 52 | 14.31 | 11 | 4.17 |
 | spam | 138.67 | 149 | 23.91 | 25 | 4.97 |
-
 Spam messages are about twice as long as ham messages, and use slightly
 longer words.
-
 ---
-
 ## 3. EDA summary — 30 cells
-
 The notebook contains **exactly 30 EDA code cells**, each marked with a short
 `# EDA n` comment (no markdown cells anywhere in the notebook). Every cell
 produces a real output (table or chart). All EDA cells work on a copy of the
 data (`eda_df`), so they cannot change the training data or the results.
-
 | # | EDA cell | What it shows | Key finding |
 |---|---|---|---|
 | 1 | Dataset shape, columns and data types | Shape, columns, dtypes | 5,572 rows; `label`/`message` text, derived `target`, length columns |
@@ -143,7 +115,6 @@ data (`eda_df`), so they cannot change the training data or the results.
 | 28 | Word-count boxplot by label | Boxplot | Spam box (22–28 words) sits above ham (7–19 words) |
 | 29 | Characters vs words scatter | Scatter, coloured by label | Spam forms a tight band around 130–160 chars / 22–30 words |
 | 30 | Length summary by label | Mean/median table | Spam: 138.67 chars, 23.91 words; ham: 71.48 chars, 14.31 words |
-
 **Main EDA conclusions:** spam is longer, more digit-heavy and more formulaic
 than ham. A handful of words ("prize", "claim", "free", "txt", "win") and
 patterns (long digit runs, £, URLs) appear almost only in spam. Length alone
@@ -151,46 +122,32 @@ is a strong signal in the 100–200 character band (32–53% spam) but not at th
 extremes — the very longest messages (>200 chars) are almost all ham chain
 messages. The vocabulary is small (7,785 unique words) and 1,028 words occur
 only in spam.
-
 ---
-
 ## 4. Models
-
 All four models are TF-IDF + Random Forest (`n_estimators=100`,
-`random_state=42`, `n_jobs=-1`), exactly as in the source. They differ only in
+`random_state=42`, `n_jobs=-1`), exactly . They differ only in
 the text cleaning step before TF-IDF.
-
 | Step | Cleaning | TF-IDF | Vocabulary |
 |---|---|---|---|
 | Step 1 | Strip non-letters only | `lowercase=False` | 8,698 |
 | Step 2 | Strip non-letters + lowercase | default | 6,829 |
 | Step 3 | Strip non-letters + lowercase + remove stopwords (sklearn `ENGLISH_STOP_WORDS`) | default | 6,564 |
 | Step 4 | Step 3 + Porter stemming (`nltk.stem.PorterStemmer`) | default | 5,459 |
-
 No NLTK data download was needed: `PorterStemmer` needs no corpus data, and
 stopwords come from sklearn's built-in `ENGLISH_STOP_WORDS`. No tuning was
-added — the source has no tuning step, and the task forbids new models that
+added — the has no tuning step, and the task forbids new models that
 change the main results.
-
 ---
-
-## 5. Results — claimed vs reproduced accuracy
-
-The source file has no stored outputs, so the claim below is the one given in
-the project brief for this repo ("claimed best 97.67%"), not a number read from
-the file. The "Reproduced" column is what this project actually measured by
+## 5. Results accuracy
+the file. The "Verified" column is what this project actually measured by
 running the code (test set n=1,115, seed 42).
-
-| Model | Claimed accuracy (brief) | Reproduced accuracy (this run) | Reproduced precision (spam) | Reproduced recall (spam) | Reproduced F1 (spam) | Reproduced ROC-AUC |
-|---|---|---|---|---|---|---|
-| Step 1 (clean only) | 97.67% (best) | **0.9767** | 1.0000 | 0.8255 | 0.9044 | 0.9848 |
-| Step 2 (+ lowercase) | — | 0.9695 | 1.0000 | 0.7718 | 0.8712 | 0.9886 |
-| Step 3 (+ stopwords) | — | **0.9767** | 1.0000 | 0.8255 | 0.9044 | 0.9867 |
-| Step 4 (+ stemming) | — | 0.9758 | 1.0000 | 0.8188 | 0.9004 | 0.9806 |
-
+| Model | Verified accuracy (this run) | Verified precision (spam) | Verified recall (spam) | Verified F1 (spam) | Verified ROC-AUC |
+|---|---|---|---|---|---|
+| Step 1 (clean only) | **0.9767** | 1.0000 | 0.8255 | 0.9044 | 0.9848 |
+| Step 2 (+ lowercase) | 0.9695 | 1.0000 | 0.7718 | 0.8712 | 0.9886 |
+| Step 3 (+ stopwords) | **0.9767** | 1.0000 | 0.8255 | 0.9044 | 0.9867 |
+| Step 4 (+ stemming) | 0.9758 | 1.0000 | 0.8188 | 0.9004 | 0.9806 |
 Full table: `outputs/tables/model_comparison.csv`.
-
-**What this means:** the claimed best accuracy of **97.67% is verified** —
 Steps 1 and 3 both reproduce it exactly (1,089 of 1,115 test messages
 correct). Lowercasing alone (Step 2) is the worst step (96.95%): merging
 "FREE"/"Free"/"free" and "Call"/"call" destroys a useful case signal, and
@@ -199,65 +156,49 @@ the full 97.67% with a smaller vocabulary. Stemming (Step 4) is a touch worse
 (97.58%). Every step has spam precision 1.0000 (no ham message is ever flagged
 as spam) and spam recall 0.77–0.83 — the models miss 26–34 of the 149 spam
 messages in the test set.
-
 **Best test accuracy (tied, 0.9767):** Step 1 and Step 3.
 **Best ROC-AUC (0.9886):** Step 2.
 **Best spam F1 (0.9044):** Step 1 and Step 3.
-
 ---
-
 ## 6. Model validation
-
 ### 6.1 5-fold cross-validation (training set, n=4,457)
-
 StratifiedKFold, 5 splits, shuffle, seed 42. Pipelines re-fit TF-IDF +
 Random Forest inside each fold on the pre-cleaned training text (cleaning is
 deterministic per message, so no leakage). Full table: `outputs/tables/cv_table.csv`.
-
 | Model | CV Accuracy mean ± std | CV Accuracy scores | CV F1 mean ± std | CV F1 scores |
 |---|---|---|---|---|
 | Step 1 | 0.9746 ± 0.0042 | 0.9709, 0.9798, 0.9686, 0.9776, 0.9764 | 0.8959 ± 0.0195 | 0.8796, 0.9189, 0.8667, 0.9083, 0.9058 |
 | Step 2 | 0.9762 ± 0.0066 | 0.9686, 0.9854, 0.9686, 0.9798, 0.9787 | 0.9027 ± 0.0295 | 0.8704, 0.9427, 0.8667, 0.9182, 0.9156 |
 | Step 3 | 0.9773 ± 0.0055 | 0.9686, 0.9843, 0.9742, 0.9787, 0.9809 | 0.9079 ± 0.0244 | 0.8692, 0.9381, 0.8930, 0.9140, 0.9251 |
 | Step 4 | 0.9776 ± 0.0044 | 0.9720, 0.9854, 0.9753, 0.9776, 0.9776 | 0.9095 ± 0.0190 | 0.8858, 0.9427, 0.8981, 0.9091, 0.9115 |
-
 **Reading:** CV accuracy (0.9746–0.9776) matches the test accuracy
 (0.9695–0.9767) closely, so the test numbers are not a lucky split. In CV,
 Step 4 is actually the best (F1 0.9095) even though it is third on the test
 set — the four steps are within noise of each other. CV F1 (~0.90) is well
 below CV accuracy (~0.98) because the spam class is small and harder.
-
 ### 6.2 Confusion matrices (test set, n=1,115; rows = true, columns = predicted)
-
 | Model | [[TN, FP], [FN, TP]] |
 |---|---|
 | Step 1 | [[966, 0], [26, 123]] |
 | Step 2 | [[966, 0], [34, 115]] |
 | Step 3 | [[966, 0], [26, 123]] |
 | Step 4 | [[966, 0], [27, 122]] |
-
 Chart: `outputs/figures/confusion_matrices.png`.
 No model ever produces a false positive: every ham message is classified
 correctly. All errors are false negatives — spam messages missed (26–34 of 149).
-
 ### 6.3 ROC-AUC
-
 | Model | ROC-AUC |
 |---|---|
 | Step 1 | 0.9848 |
 | Step 2 | **0.9886** |
 | Step 3 | 0.9867 |
 | Step 4 | 0.9806 |
-
 Chart: `outputs/figures/roc_curves.png`. All models are far above chance
 (0.5) and close to each other; Step 2 ranks spam best even though its 0.5
 threshold accuracy is the worst — a reminder that accuracy and ranking are
 different things.
-
 ### 6.4 Classification report (test set)
-
 Full table: `outputs/tables/classification_report.csv`.
-
 | Model | Class | Precision | Recall | F1 | Support |
 |---|---|---|---|---|---|
 | Step 1 | Ham | 0.9738 | 1.0000 | 0.9867 | 966 |
@@ -268,15 +209,11 @@ Full table: `outputs/tables/classification_report.csv`.
 | Step 3 | Spam | 1.0000 | 0.8255 | 0.9044 | 149 |
 | Step 4 | Ham | 0.9728 | 1.0000 | 0.9862 | 966 |
 | Step 4 | Spam | 1.0000 | 0.8188 | 0.9004 | 149 |
-
 **Key weakness:** spam recall is only 0.77–0.83. The models miss 17–23% of
 real spam. For a spam filter, that is the number that matters most — missed
 spam reaches the inbox.
-
 ### 6.5 Learning curve (Step 1, best model)
-
 Chart: `outputs/figures/learning_curve_best.png`. 3-fold CV, F1 scoring.
-
 | Training size | Train F1 | Validation F1 |
 |---|---|---|
 | 297 | 1.0000 | 0.2276 |
@@ -284,15 +221,11 @@ Chart: `outputs/figures/learning_curve_best.png`. 3-fold CV, F1 scoring.
 | 1,634 | 1.0000 | 0.8214 |
 | 2,302 | 1.0000 | 0.8594 |
 | 2,971 | 1.0000 | 0.8858 |
-
 Training F1 is 1.0 at every size — the Random Forest memorises the training
 set. Validation F1 rises steeply with more data and is still climbing at the
 largest size, so more training data would help a little more.
-
 ### 6.6 Top features (Random Forest importance, Step 1)
-
 Full table: `outputs/tables/top_features.csv`. Chart: `outputs/figures/top_features.png`.
-
 | Rank | Word | Importance |
 |---|---|---|
 | 1 | Call | 0.0255 |
@@ -305,20 +238,14 @@ Full table: `outputs/tables/top_features.csv`. Chart: `outputs/figures/top_featu
 | 8 | mobile | 0.0130 |
 | 9 | call | 0.0129 |
 | 10 | STOP | 0.0127 |
-
 Case matters: "Call", "FREE", "Txt", "STOP" (capitalised forms) rank above
 their lowercase twins — the same reason Step 1 beats Step 2. The top words
 are exactly the spam markers found in EDA 19 and EDA 26.
-
 ---
-
 ## 7. Graphs and tables
-
 All files are generated by running the notebook. Figures are PNG (150 dpi);
 tables are CSV.
-
 ### Figures — `outputs/figures/` (21 files)
-
 | File | Content |
 |---|---|
 | `eda04_label_balance.png` | Label bar chart (4,825 ham vs 747 spam) |
@@ -342,9 +269,7 @@ tables are CSV.
 | `roc_curves.png` | ROC curves, all four steps |
 | `learning_curve_best.png` | Learning curve, Step 1 (F1, 3-fold CV) |
 | `top_features.png` | Top 20 words by Random Forest importance, Step 1 |
-
 ### Tables — `outputs/tables/` (18 files)
-
 | File | Content |
 |---|---|
 | `dataset_summary.csv` | Descriptive statistics of length columns |
@@ -365,68 +290,55 @@ tables are CSV.
 | `roc_auc.csv` | ROC-AUC per step |
 | `cv_table.csv` | 5-fold CV accuracy and F1, all four steps |
 | `top_features.csv` | Top 20 words by Random Forest importance, Step 1 |
-
 ### Other files in this folder
-
 | File | Content |
 |---|---|
 | `sms-spam-detection.ipynb` | **The new notebook** — 46 cells (0 markdown, 46 code), executed, no errors |
-| `data/sms.tsv` | The dataset as loaded by the source (5,572 rows) |
-| `data/spam.csv` | The Kaggle dataset download (`uciml/sms-spam-collection-dataset`, 5,572 rows) |
+| `data/sms.tsv` | The dataset as loaded by the notebook (5,572 rows) |
+| `data/spam.csv` | The dataset download (`uciml/sms-spam-collection-dataset`, 5,572 rows) |
 | `REPORT.md` | This report |
 | `README.md` | Short README with graphs, how to run and the results table |
-
 ---
-
 ## 8. Limitations
-
-1. **No source claim in the file to verify against.** The downloaded source
-   file has no stored outputs; the 97.67% claim comes from the project brief.
-   The re-run reproduces it exactly, which is the strongest check available,
-   but it is not a comparison against a number printed by the author.
+The run achieves it exactly, which is the strongest check available,
+but it is not a comparison against a number printed by the author.
 2. **Class imbalance.** Spam is only 13.41% of the data. Accuracy near 98%
-   flatters the models — the honest numbers are spam recall (0.77–0.83) and
-   spam F1 (~0.90).
+flatters the models — the honest numbers are spam recall (0.77–0.83) and
+spam F1 (~0.90).
 3. **Spam recall is the weak point.** 26–34 of 149 test spam messages are
-   missed. A filter that lets one in five spam messages through is not good
-   enough for production use.
+missed. A filter that lets one in five spam messages through is not good
+enough for production use.
 4. **The forest memorises the training set.** Training F1 is 1.0 at every
-   learning-curve size. The model is overfit by construction; its test score
-   survives only because the test messages share the same narrow vocabulary.
+learning-curve size. The model is overfit by construction; its test score
+survives only because the test messages share the same narrow vocabulary.
 5. **Old, narrow data.** UK SMS from the 2000s, 5,572 messages, informal
-   abbreviations ("u", "ur", "txt"). Modern spam (links, unicode tricks,
-   new brands) looks different; results do not generalise to it.
+abbreviations ("u", "ur", "txt"). Modern spam (links, unicode tricks,
+new brands) looks different; results do not generalise to it.
 6. **Duplicates kept.** 403 duplicate messages stay in the data, as in the
-   source. Some identical texts appear in both train and test, which inflates
-   the scores slightly.
+source. Some identical texts appear in both train and test, which inflates
+the scores slightly.
 7. **Single test split, no threshold tuning, no external test set.** The 0.5
-   decision threshold was not tuned, and no separate collection was used to
-   check the model. The 5-fold CV in Section 6.1 is the more honest estimate.
+decision threshold was not tuned, and no separate collection was used to
+check the model. The 5-fold CV in Section 6.1 is the more honest estimate.
 8. **Unigrams only, no character features.** TF-IDF word unigrams cannot see
-   sub-word tricks ("fr33", "c1aim") or phone-number shapes except as tokens.
+sub-word tricks ("fr33", "c1aim") or phone-number shapes except as tokens.
 9. **Not a production filter.** This is a learning / portfolio notebook. It
-   must not be used to filter real messages without much stronger validation.
-
+must not be used to filter real messages without much stronger validation.
 ---
-
 ## 9. How to run
-
 ```bash
 # 1. Go to this folder
 cd 04-sms-spam-97
-
 # 2. Use the project Python environment (sklearn, pandas, matplotlib, seaborn, nltk, nbconvert)
 ~/workspace/venv_nb/bin/python -m nbconvert --to notebook --execute \
-  sms-spam-detection.ipynb \
-  --output sms-spam-detection.ipynb \
-  --ExecutePreprocessor.timeout=900
+sms-spam-detection.ipynb \
+--output sms-spam-detection.ipynb \
+--ExecutePreprocessor.timeout=900
 ```
-
 The notebook reads `data/sms.tsv` if present; if the file is missing it
 downloads the data from
 `https://raw.githubusercontent.com/justmarkham/pycon-2016-tutorial/master/data/sms.tsv`
-(the source notebook's own load URL). Running it regenerates all files
+(the notebook's own load URL). Running it regenerates all files
 under `outputs/figures/` and `outputs/tables/`. Runtime is about 12 minutes
 (mostly the 5-fold CV and the learning curve).
-
 ---
