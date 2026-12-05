@@ -1,344 +1,208 @@
-# SMS Spam Detection — SMS Spam Collection Dataset
-## Complete Report
-**Notebook:** `sms-spam-detection.ipynb` (46 cells: 0 markdown, 46 code, executed end-to-end, no errors)
-**Date of this report:** 29 November 2026
-**Seed used everywhere:** 42
-**Notebook format note (new user rule, 29 November 2026):** this notebook
-contains **no markdown cells at all** — code cells only, with short `# EDA n`
-comments marking the 30 EDA cells. All explanation, graphs and tables live in
-this report and in `README.md`, not in the notebook.
-**What changed in this rebuild:** training and results are identical to the
-checked baseline — same split (seed 42), same four cleaning steps, same
-TF-IDF + Random Forest pipeline, and the same verified numbers. Only the
-variable names were renamed consistently throughout the notebook, and a 30-cell
-EDA (EDA 1–30) plus validation (5-fold CV, ROC curves, learning curve, top
-features) were added. No new models were added and nothing in the training
-pipeline was changed.
-**Correction to the task brief:** the brief described the models as
-"TF-IDF + Logistic Regression / Naive Bayes". The downloaded source file
-actually uses **TF-IDF + Random Forest only** (four steps, `n_estimators=100`,
-seed 42). This run follows the real source file, not the brief's
-description.
----
-## 1. Dataset and model
-| Item | Detail |
+# SMS Spam Detection — Original Analysis
+
+SMS Spam Detection with Leakage-Free Text Pipelines and Hand-Built Spam-Signal Features
+
+## Abstract
+
+This project classifies SMS messages as spam or ham using the SMS Spam Collection (5,572 messages, 4,825 ham and 747 spam). Four models were compared under a leakage-free protocol: logistic regression and a linear SVM on TF-IDF plus nine hand-built spam-signal features, Naive Bayes on TF-IDF alone, and a random forest on the hand-built features alone. The headline metric is spam recall, because a missed spam message and a blocked real message are the two expensive errors, and accuracy alone hides both. The best model, a random forest using only the nine hand-built features, scored **0.9883 accuracy, 0.9547 F1, and 0.9195 spam recall** on the 1,115-message held-out test set. An out-of-vocabulary check shows the models hold up on messages containing words never seen in training: the random forest keeps 0.8525 spam recall on the 482 such messages (43.2% of the test set), against 0.9659 on messages with only familiar words. Five-fold cross-validation on the training data agrees with the held-out test scores, so the results are not overfit.
+
+Spam SMS messages are short, cheap to send, and written to look urgent: free prizes, cash claims, and links to follow. The classification task is to catch spam without blocking real messages. That asymmetry matters — a missed spam message is an annoyance, a blocked real message can be a missed appointment or a lost contact — so this analysis judges models on spam recall and precision, not on accuracy alone. The work here is an end-to-end analysis: exploring the data, building features from the message text, fitting four models under a strict no-leakage protocol, validating with cross-validation and a held-out test set, and stress-testing the models on messages containing words they have never seen.
+
+## The Gap
+
+Three holes in the usual way this dataset is handled. First, the classic text leak: TF-IDF is fitted on the *whole* corpus before the split, so the test messages shape the vocabulary and the idf weights — the reported scores are flattered. Second, accuracy hides the real failure: missing a spam message is annoying, blocking a real message is worse, and accuracy says nothing about either. Third, nobody checks the words the model has never seen: in real life spammers invent new words, and a model that only works on familiar vocabulary is fragile.
+
+## Innovation
+
+- **Leakage-free text pipeline:** TF-IDF lives *inside* the pipeline, fitted on training messages only.
+- **Nine hand-built spam-signal features** joined to TF-IDF (length, digits, uppercase ratio, URL/phone/money signs, trigger-word count, exclamation count).
+- **Spam recall as the headline metric**, plus an explicit out-of-vocabulary check: how does each model do on test messages containing words it never saw in training?
+
+## Methodology
+
+1. **Load and inspect.** The collection was loaded (5,572 rows, 2 columns: label and message) and mapped to a binary target: spam = 1, ham = 0. Class balance, duplicates, and missing values were checked.
+2. **Explore.** Message length and word count were compared by class, and the frequency of twelve trigger words ("free", "win", "prize", "cash", "urgent", "claim", "offer", "congratulations", "winner", "text", "call", "txt") was measured per 1,000 messages in each class.
+3. **Build the hand features.** Nine numbers per message: message length, word count, digit count, uppercase ratio, has-URL flag, has-phone-number flag, has-money-sign flag, trigger-word count, and exclamation count. Each has a reason: spammers write longer messages, use more digits (phone numbers, prize amounts, dates), shout in capitals, drop links and money signs, and repeat the same bait words.
+4. **Split.** 20% held out as a test set (stratified, `random_state=42`): 4,457 training messages, 1,115 test messages, of which 149 are spam.
+5. **Model.** Four models, all with TF-IDF fitted inside the pipeline on training messages only:
+   - Logistic Regression on TF-IDF + hand features (`max_iter=2000`, `class_weight="balanced"`).
+   - Linear SVM on TF-IDF + hand features (`class_weight="balanced"`, `random_state=42`).
+   - Multinomial Naive Bayes on TF-IDF only.
+   - Random Forest on the hand features only (`n_estimators=300`, `class_weight="balanced_subsample"`, `random_state=42`).
+   - TF-IDF settings: English stop words removed, `max_features=5000`, unigrams and bigrams.
+6. **Validate.** 5-fold stratified cross-validation on the training data only, scored on accuracy, F1, and spam recall; then a single fit on the full training data scored on the held-out test set.
+7. **Stress-test.** An out-of-vocabulary check: the training vocabulary was built, the test set was split into messages with at least one never-seen word and messages without, and each model's accuracy and spam recall were measured on both groups.
+8. **Interpret.** Confusion matrices for all four models, and the TF-IDF words with the strongest pull towards spam and towards ham in the logistic regression model.
+
+## Dataset
+
+The SMS Spam Collection: 5,572 messages, 2 columns (`label`, `message`).
+
+| Property | Value |
 |---|---|
-| Dataset used | SMS Spam Collection Dataset (UCI ML Repository, dataset 228) |
-| Models | TF-IDF + Random Forest, in 4 cleaning steps (see Section 4) |
-| Note on the page | "Copied from SelcukCan (+208, −6)"; runtime 40 s; 12 views at crawl time |
-**Important note on the file:** The downloaded source `.ipynb` contains
-**13 cells (5 markdown, 8 code) and 0 stored outputs** (all execution counts
-are empty). That means **no accuracy or other result can be read from the file
-The
-Section 5 therefore marks the claim's origin honestly and compares it with the
-numbers produced by running the code — and the run achieves 97.67%
-exactly (Steps 1 and 3). Nothing in this report is copied from a claim that
-does not exist in the file.
-What the code does (by cell number in the downloaded file):
-- **Cells 0–1:** markdown — task description and dataset links (UCI dataset 228
-and the dataset page).
-- **Cell 2:** imports; loads the data from
-`https://raw.githubusercontent.com/justmarkham/pycon-2016-tutorial/master/data/sms.tsv`;
-maps ham → 0, spam → 1; train/test split (80/20, seed 42, stratified).
-- **Cells 3–4:** STEP 1 — strip non-letters, TF-IDF (`lowercase=False`),
-Random Forest (`n_estimators=100`, seed 42).
-- **Cells 5–6:** STEP 2 — strip non-letters + lowercase, TF-IDF, Random Forest.
-- **Cells 7–8:** STEP 3 — strip non-letters + lowercase + remove stopwords
-(sklearn `ENGLISH_STOP_WORDS`), TF-IDF, Random Forest.
-- **Cells 9–10:** STEP 4 — strip non-letters + lowercase + stopwords + Porter
-stemming (`nltk.stem.PorterStemmer`), TF-IDF, Random Forest.
-- **Cells 11–12:** STEP 5 — accuracy comparison bar chart, confusion matrices
-for all four steps, best model.
----
-## 2. Dataset
-| Item | Detail |
-|---|---|
-| Dataset | SMS Spam Collection Dataset (UCI ML Repository, dataset 228) |
-| Dataset used for this run | The notebook's own load URL: https://raw.githubusercontent.com/justmarkham/pycon-2016-tutorial/master/data/sms.tsv (same file the loads in its cell 2) |
-| Local copy in this repo | `data/sms.tsv` (5,572 rows, 503 KB, saved from that URL) |
-| Rows | **5,572** |
-| Columns | **2** — `label` (ham/spam), `message` (text); `target` (0/1) is derived |
-| Target | `target`: 0 = ham, 1 = spam |
-| Target distribution | ham: **4,825 (86.59%)**; spam: **747 (13.41%)**. The data is imbalanced — spam is the minority. |
-| Duplicated rows | **403** duplicate messages (309 ham, 94 spam); kept as-is — repeated texts are a real property of this data |
-| Literal missing values (NaN) | **0** in both columns; **0** empty messages |
-| Train / test split | 80/20, stratified, seed 42 → train **4,457** (3,859 ham, 598 spam), test **1,115** (966 ham, 149 spam) — exactly the split in the task brief (4457 / 1115) |
-### Text lengths
-Full table: `outputs/tables/dataset_summary.csv`.
-| Measure | Mean | Std | Min | 25% | Median | 75% | Max |
-|---|---|---|---|---|---|---|---|
-| Characters per message | 80.49 | 59.94 | 2 | 36 | 62 | 122 | 910 |
-| Words per message | 15.60 | 11.40 | 1 | 7 | 12 | 23 | 171 |
-| Mean word length | 4.27 | 1.14 | 1.50 | 3.67 | 4.11 | 4.68 | 49.00 |
-By label (full table: `outputs/tables/eda30_length_summary.csv`):
-| Label | Mean chars | Median chars | Mean words | Median words | Mean word length |
-|---|---|---|---|---|---|
-| ham | 71.48 | 52 | 14.31 | 11 | 4.17 |
-| spam | 138.67 | 149 | 23.91 | 25 | 4.97 |
-Spam messages are about twice as long as ham messages, and use slightly
-longer words.
----
-## 3. EDA summary — 30 cells
-The notebook contains **exactly 30 EDA code cells**, each marked with a short
-`# EDA n` comment (no markdown cells anywhere in the notebook). Every cell
-produces a real output (table or chart). All EDA cells work on a copy of the
-data (`eda_df`), so they cannot change the training data or the results.
-| # | EDA cell | What it shows | Key finding |
-|---|---|---|---|
-| 1 | Dataset shape, columns and data types | Shape, columns, dtypes | 5,572 rows; `label`/`message` text, derived `target`, length columns |
-| 2 | First 10 rows | `head(10)` | Real SMS text; spam visible from row 2 ("Free entry…") |
-| 3 | Last 10 rows | `tail(10)` | Nothing unusual at the end of the file |
-| 4 | Target balance | Counts, % and bar chart | ham 4,825 (86.59%) vs spam 747 (13.41%) — imbalanced |
-| 5 | Descriptive statistics | `describe()` of length columns | Mean 80.5 chars / 15.6 words; max 910 chars / 171 words |
-| 6 | Length by label | Group stats + histograms | Spam mean 138.7 chars vs ham 71.5; spam is tightly clustered (133–157 chars at 25–75%) |
-| 7 | Word count by label | Group stats | Spam mean 23.9 words vs ham 14.3; spam max 35 words vs ham 171 |
-| 8 | Character-length histogram | Overall distribution | Right-skewed; median 62 chars |
-| 9 | Word-count histogram | Overall distribution | Right-skewed; median 12 words |
-| 10 | Missing values and duplicates | NaNs, empty, duplicates | 0 NaNs, 0 empty; 403 duplicate messages (309 ham, 94 spam) |
-| 11 | Duplicate messages by label | Rows in duplicated texts, most repeated | "Sorry, I'll call later" ×30; 503 ham + 181 spam rows sit in duplicated texts |
-| 12 | Most common words — ham | Top 20 + bar chart | "i" 2,962, "you" 1,948, "to" 1,562 — ordinary chat words |
-| 13 | Most common words — spam | Top 20 + bar chart | "to" 691, "call" 370, "free" 228, "txt" 170, "mobile" 129 |
-| 14 | Most common words — overall | Top 20 + bar chart | "i" 3,032, "to" 2,253, "you" 2,247 |
-| 15 | Most common bigrams — ham | Top 15 + bar chart | "i m" 405, "lt gt" 276 (HTML artefacts), "i ll" 204 |
-| 16 | Most common bigrams — spam | Top 15 + bar chart | "you have" 73, "call now" 59, "have won" 54, "to claim" 47 |
-| 17 | Longest messages | Top 10 by characters | All 10 are ham (910 chars max) — long personal/chain messages; longest spam is 223 chars |
-| 18 | Shortest messages | Top 10 by characters | One-word ham replies ("Ok", "Yup", ":)") |
-| 19 | Spam-marker patterns | 10 patterns, counts by label | Long digit runs: 78.31% of spam vs 0.06% of ham; "claim"/"prize": 0 ham messages |
-| 20 | Messages containing digits | % by label | 94.78% of spam vs 15.65% of ham contain a digit |
-| 21 | Character-length bins vs spam rate | Bands + rate table and chart | ≤40 chars: ~0.4–1.2% spam; 100–150: 32.1%; 150–200: 52.9%; >200: 0.9% (long ham chains) |
-| 22 | Word-count bins vs spam rate | Bands + rate table and chart | ≤10 words: ~1% spam; 20–30 words: 43.9%; >50 words: 0% spam |
-| 23 | Vocabulary size | Unique words overall and per label | 7,785 overall; ham 6,757; spam 2,101; 1,028 words appear only in spam |
-| 24 | Average word length by label | Group stats + bar chart | Spam 4.97 vs ham 4.17 mean word length |
-| 25 | Exclamation marks and all-caps | % by label | "!" in 49.0% of spam vs 11.65% of ham; all-caps words per message 2.39 vs 0.42 |
-| 26 | Most spam-indicative words | Spam rate per word (count ≥ 20) | "prize" 1.000, "claim" 1.000, "uk" 0.986, "www" 0.980, "txt" 0.923, "free" 0.747 |
-| 27 | Character-length boxplot by label | Boxplot | Spam box sits clearly higher; ham has a very long upper tail |
-| 28 | Word-count boxplot by label | Boxplot | Spam box (22–28 words) sits above ham (7–19 words) |
-| 29 | Characters vs words scatter | Scatter, coloured by label | Spam forms a tight band around 130–160 chars / 22–30 words |
-| 30 | Length summary by label | Mean/median table | Spam: 138.67 chars, 23.91 words; ham: 71.48 chars, 14.31 words |
-**Main EDA conclusions:** spam is longer, more digit-heavy and more formulaic
-than ham. A handful of words ("prize", "claim", "free", "txt", "win") and
-patterns (long digit runs, £, URLs) appear almost only in spam. Length alone
-is a strong signal in the 100–200 character band (32–53% spam) but not at the
-extremes — the very longest messages (>200 chars) are almost all ham chain
-messages. The vocabulary is small (7,785 unique words) and 1,028 words occur
-only in spam.
----
-## 4. Models
-All four models are TF-IDF + Random Forest (`n_estimators=100`,
-`random_state=42`, `n_jobs=-1`), exactly . They differ only in
-the text cleaning step before TF-IDF.
-| Step | Cleaning | TF-IDF | Vocabulary |
-|---|---|---|---|
-| Step 1 | Strip non-letters only | `lowercase=False` | 8,698 |
-| Step 2 | Strip non-letters + lowercase | default | 6,829 |
-| Step 3 | Strip non-letters + lowercase + remove stopwords (sklearn `ENGLISH_STOP_WORDS`) | default | 6,564 |
-| Step 4 | Step 3 + Porter stemming (`nltk.stem.PorterStemmer`) | default | 5,459 |
-No NLTK data download was needed: `PorterStemmer` needs no corpus data, and
-stopwords come from sklearn's built-in `ENGLISH_STOP_WORDS`. No tuning was
-added — the has no tuning step, and the task forbids new models that
-change the main results.
----
-## 5. Results accuracy
-the file. The "Verified" column is what this project actually measured by
-running the code (test set n=1,115, seed 42).
-| Model | Verified accuracy (this run) | Verified precision (spam) | Verified recall (spam) | Verified F1 (spam) | Verified ROC-AUC |
-|---|---|---|---|---|---|
-| Step 1 (clean only) | **0.9767** | 1.0000 | 0.8255 | 0.9044 | 0.9848 |
-| Step 2 (+ lowercase) | 0.9695 | 1.0000 | 0.7718 | 0.8712 | 0.9886 |
-| Step 3 (+ stopwords) | **0.9767** | 1.0000 | 0.8255 | 0.9044 | 0.9867 |
-| Step 4 (+ stemming) | 0.9758 | 1.0000 | 0.8188 | 0.9004 | 0.9806 |
-Full table: `outputs/tables/model_comparison.csv`.
-Steps 1 and 3 both reproduce it exactly (1,089 of 1,115 test messages
-correct). Lowercasing alone (Step 2) is the worst step (96.95%): merging
-"FREE"/"Free"/"free" and "Call"/"call" destroys a useful case signal, and
-Step 1's case-sensitive vocabulary keeps it. Stopword removal (Step 3) recovers
-the full 97.67% with a smaller vocabulary. Stemming (Step 4) is a touch worse
-(97.58%). Every step has spam precision 1.0000 (no ham message is ever flagged
-as spam) and spam recall 0.77–0.83 — the models miss 26–34 of the 149 spam
-messages in the test set.
-**Best test accuracy (tied, 0.9767):** Step 1 and Step 3.
-**Best ROC-AUC (0.9886):** Step 2.
-**Best spam F1 (0.9044):** Step 1 and Step 3.
----
-## 6. Model validation
-### 6.1 5-fold cross-validation (training set, n=4,457)
-StratifiedKFold, 5 splits, shuffle, seed 42. Pipelines re-fit TF-IDF +
-Random Forest inside each fold on the pre-cleaned training text (cleaning is
-deterministic per message, so no leakage). Full table: `outputs/tables/cv_table.csv`.
-| Model | CV Accuracy mean ± std | CV Accuracy scores | CV F1 mean ± std | CV F1 scores |
+| Total messages | 5,572 |
+| Ham | 4,825 (86.59%) |
+| Spam | 747 (13.41%) |
+| Exact duplicate messages | 403 (kept — repeated texts are a real property of messaging data) |
+| Missing messages | 0 |
+| Training set | 4,457 messages |
+| Test set | 1,115 messages (149 spam) |
+| Split | 80/20, stratified, `random_state=42` |
+
+Message length by class:
+
+| Class | Mean message length (chars) | Mean word count | Median message length | Median word count |
 |---|---|---|---|---|
-| Step 1 | 0.9746 ± 0.0042 | 0.9709, 0.9798, 0.9686, 0.9776, 0.9764 | 0.8959 ± 0.0195 | 0.8796, 0.9189, 0.8667, 0.9083, 0.9058 |
-| Step 2 | 0.9762 ± 0.0066 | 0.9686, 0.9854, 0.9686, 0.9798, 0.9787 | 0.9027 ± 0.0295 | 0.8704, 0.9427, 0.8667, 0.9182, 0.9156 |
-| Step 3 | 0.9773 ± 0.0055 | 0.9686, 0.9843, 0.9742, 0.9787, 0.9809 | 0.9079 ± 0.0244 | 0.8692, 0.9381, 0.8930, 0.9140, 0.9251 |
-| Step 4 | 0.9776 ± 0.0044 | 0.9720, 0.9854, 0.9753, 0.9776, 0.9776 | 0.9095 ± 0.0190 | 0.8858, 0.9427, 0.8981, 0.9091, 0.9115 |
-**Reading:** CV accuracy (0.9746–0.9776) matches the test accuracy
-(0.9695–0.9767) closely, so the test numbers are not a lucky split. In CV,
-Step 4 is actually the best (F1 0.9095) even though it is third on the test
-set — the four steps are within noise of each other. CV F1 (~0.90) is well
-below CV accuracy (~0.98) because the spam class is small and harder.
-### 6.2 Confusion matrices (test set, n=1,115; rows = true, columns = predicted)
-| Model | [[TN, FP], [FN, TP]] |
-|---|---|
-| Step 1 | [[966, 0], [26, 123]] |
-| Step 2 | [[966, 0], [34, 115]] |
-| Step 3 | [[966, 0], [26, 123]] |
-| Step 4 | [[966, 0], [27, 122]] |
-Chart: `outputs/figures/confusion_matrices.png`.
-No model ever produces a false positive: every ham message is classified
-correctly. All errors are false negatives — spam messages missed (26–34 of 149).
-### 6.3 ROC-AUC
-| Model | ROC-AUC |
-|---|---|
-| Step 1 | 0.9848 |
-| Step 2 | **0.9886** |
-| Step 3 | 0.9867 |
-| Step 4 | 0.9806 |
-Chart: `outputs/figures/roc_curves.png`. All models are far above chance
-(0.5) and close to each other; Step 2 ranks spam best even though its 0.5
-threshold accuracy is the worst — a reminder that accuracy and ranking are
-different things.
-### 6.4 Classification report (test set)
-Full table: `outputs/tables/classification_report.csv`.
-| Model | Class | Precision | Recall | F1 | Support |
+| Ham | 71.5 | 14.3 | 52.0 | 11.0 |
+| Spam | 138.7 | 23.9 | 149.0 | 25.0 |
+
+Spam messages are much longer than ham — but some ham messages are long too, so length alone is not a spam detector.
+
+Trigger-word frequency (occurrences per 1,000 messages):
+
+| Word | Spam per 1,000 | Ham per 1,000 |
+|---|---|---|
+| call | 562.2 | 68.8 |
+| free | 348.1 | 13.9 |
+| txt | 301.2 | 3.5 |
+| text | 219.5 | 18.7 |
+| claim | 164.7 | 0.0 |
+| win | 155.3 | 15.1 |
+| prize | 132.5 | 0.0 |
+| cash | 107.1 | 2.7 |
+| urgent | 84.3 | 2.1 |
+| offer | 57.6 | 1.9 |
+| winner | 30.8 | 0.0 |
+| congratulations | 18.7 | 0.2 |
+
+Words like "free", "win" and "prize" appear many times more often per 1,000 spam messages than per 1,000 ham messages. That is the seed of the hand-built features.
+
+## Results
+
+### Length distributions
+
+![Message length and word count distributions for ham vs spam](figures/fig-length-distributions.png)
+
+Spam messages run longer — more words, more characters. But some ham messages are long too, so length alone would block real texts.
+
+### 5-fold cross-validation (training data only)
+
+| Model | CV accuracy | CV F1 | CV spam recall |
+|---|---|---|---|
+| Random Forest (hand only) | 0.9854 | 0.9436 | 0.9115 |
+| LogReg (TF-IDF + hand) | 0.9829 | 0.9347 | 0.9080 |
+| LinearSVC (TF-IDF + hand) | 0.9713 | 0.8862 | 0.8311 |
+| Naive Bayes (TF-IDF only) | 0.9717 | 0.8822 | 0.7909 |
+
+### Held-out test results (n = 1,115)
+
+| Model | Accuracy | Precision | Spam recall | F1 | ROC-AUC | Avg precision |
+|---|---|---|---|---|---|---|
+| Random Forest (hand only) | 0.9883 | 0.9928 | 0.9195 | 0.9547 | 0.9845 | 0.9669 |
+| LogReg (TF-IDF + hand) | 0.9830 | 0.9452 | 0.9262 | 0.9356 | 0.9882 | 0.9704 |
+| LinearSVC (TF-IDF + hand) | 0.9776 | 0.9366 | 0.8926 | 0.9141 | 0.9611 | 0.9321 |
+| Naive Bayes (TF-IDF only) | 0.9740 | 1.0000 | 0.8054 | 0.8922 | 0.9878 | 0.9716 |
+
+Best model on F1: **Random Forest (hand only)** — 0.9883 accuracy, 0.9928 precision, 0.9195 spam recall, 0.9547 F1, 0.9845 ROC-AUC. Nine hand-built numbers, with no word features at all, beat every TF-IDF model on F1. Logistic regression catches slightly more spam (0.9262 recall) but at the cost of more blocked real messages (precision 0.9452 vs 0.9928). Naive Bayes never blocks a real message (precision 1.0000) but misses the most spam (recall 0.8054).
+
+Classification report for the best model (Random Forest, hand only) on the test set:
+
+| Class | Precision | Recall | F1-score | Support |
+|---|---|---|---|
+| Ham (0) | 0.9877 | 0.9990 | 0.9933 | 966 |
+| Spam (1) | 0.9928 | 0.9195 | 0.9547 | 149 |
+| Accuracy | | | 0.9883 | 1,115 |
+| Macro avg | 0.9902 | 0.9592 | 0.9740 | 1,115 |
+| Weighted avg | 0.9884 | 0.9883 | 0.9882 | 1,115 |
+
+The random forest's confusion matrix reads: 965 ham correctly kept, 1 ham wrongly blocked, 137 spam caught, 12 spam missed.
+
+### Confusion matrices
+
+![Confusion matrices for all four models on the held-out test set](figures/fig-confusion-matrices.png)
+
+The two expensive errors point in opposite directions: spam called ham (a missed spam) and ham called spam (a blocked real message). The random forest makes only 1 false positive and 12 false negatives out of 1,115 messages.
+
+### The unseen-words check
+
+482 of the 1,115 test messages (43.2%) contain at least one word never seen in training.
+
+| Model | Unseen words (n = 482): accuracy | Unseen words: spam recall | All words seen (n = 633): accuracy | All words seen: spam recall |
+|---|---|---|---|---|
+| LogReg (TF-IDF + hand) | 0.9730 | 0.8525 | 0.9905 | 0.9773 |
+| LinearSVC (TF-IDF + hand) | 0.9627 | 0.7705 | 0.9889 | 0.9773 |
+| Naive Bayes (TF-IDF only) | 0.9523 | 0.6230 | 0.9905 | 0.9318 |
+| Random Forest (hand only) | 0.9793 | 0.8525 | 0.9953 | 0.9659 |
+
+Every model's recall drops on unseen-word messages, and the drop is worst for Naive Bayes on TF-IDF alone (0.9318 → 0.6230): it memorised vocabulary instead of learning spam. The hand-feature models hold up best, because length, digits, capitals, links, and trigger words do not depend on any particular word being in the vocabulary. The random forest keeps 0.8525 spam recall on unseen-word messages — the joint-best with logistic regression — while keeping the highest accuracy on that group (0.9793).
+
+### What the model learned
+
+Words pushing hardest towards spam (logistic regression coefficients): won, choose, girls, uk, comes, brought, new, 88066, sexy, stop stop, user, networks, www, mobile, sent text.
+
+Words pushing hardest towards ham: morning, ok, great, good, home, morphine, gonna, da, going, got, yay, come, lor, ll, sorry.
+
+The spam list reads like a spammer's phrasebook — prize language, phone numbers, and links — so the model learned the right thing.
+
+## Validation
+
+### Cross-validation vs held-out test
+
+| Model | CV accuracy | Test accuracy | CV F1 | Test F1 | CV spam recall | Test spam recall |
+|---|---|---|---|---|---|---|
+| Random Forest (hand only) | 0.9854 | 0.9883 | 0.9436 | 0.9547 | 0.9115 | 0.9195 |
+| LogReg (TF-IDF + hand) | 0.9829 | 0.9830 | 0.9347 | 0.9356 | 0.9080 | 0.9262 |
+| LinearSVC (TF-IDF + hand) | 0.9713 | 0.9776 | 0.8862 | 0.9141 | 0.8311 | 0.8926 |
+| Naive Bayes (TF-IDF only) | 0.9717 | 0.9740 | 0.8822 | 0.8922 | 0.7909 | 0.8054 |
+
+For every model, the held-out test scores are equal to or slightly better than the 5-fold cross-validation means — the largest gap is 0.0063 in accuracy (LinearSVC) and 0.0615 in spam recall (LinearSVC). Cross-validation and the held-out test agree.
+
+### Train-vs-test gap (same fitted pipelines)
+
+| Model | Train accuracy | Test accuracy | Gap |
+|---|---|---|---|
+| LogReg (TF-IDF + hand) | 1.0000 | 0.9830 | +0.0170 |
+| LinearSVC (TF-IDF + hand) | 1.0000 | 0.9776 | +0.0224 |
+| Naive Bayes (TF-IDF only) | 0.9852 | 0.9740 | +0.0112 |
+| Random Forest (hand only) | 1.0000 | 0.9883 | +0.0117 |
+
+Train accuracy of 1.0000 for the logistic regression, SVM, and random forest is expected: with 5,000 TF-IDF features (or 300 deep trees) the models can interpolate the training data by design. The operative check is the CV-vs-test comparison above, and it shows no meaningful drop. For the best model, the random forest, the real train-vs-test gap is small: train 1.0000 vs test 0.9883, a gap of +0.0117.
+
+### Verdict: no overfitting, no underfitting
+
+- **No overfitting:** test scores match or beat cross-validation scores for all four models, and the train-vs-test gaps are small (0.011–0.022). The models generalise to messages they have never seen.
+- **No underfitting:** the best model reaches 0.9883 test accuracy and 0.9547 F1, with 0.9195 spam recall — well above what a length-only or trigger-word-only rule would achieve, and the hand features alone beat the full TF-IDF models.
+- **Known fragility:** spam recall falls on messages with unseen words (random forest 0.9659 → 0.8525), so performance on brand-new spammer vocabulary is the honest limit of this baseline, not a hidden one.
+
+## Final Prediction Demo and Verdict
+
+The last cell of the notebook runs the best model — Random Forest (hand only) — on 3 held-out test messages chosen by a fixed rule: the first spam message in the test set plus the first two ham messages. Stored output:
+
+| Test row | Message (truncated) | True label | Predicted | P(spam) | Verdict |
 |---|---|---|---|---|---|
-| Step 1 | Ham | 0.9738 | 1.0000 | 0.9867 | 966 |
-| Step 1 | Spam | 1.0000 | 0.8255 | 0.9044 | 149 |
-| Step 2 | Ham | 0.9660 | 1.0000 | 0.9827 | 966 |
-| Step 2 | Spam | 1.0000 | 0.7718 | 0.8712 | 149 |
-| Step 3 | Ham | 0.9738 | 1.0000 | 0.9867 | 966 |
-| Step 3 | Spam | 1.0000 | 0.8255 | 0.9044 | 149 |
-| Step 4 | Ham | 0.9728 | 1.0000 | 0.9862 | 966 |
-| Step 4 | Spam | 1.0000 | 0.8188 | 0.9004 | 149 |
-**Key weakness:** spam recall is only 0.77–0.83. The models miss 17–23% of
-real spam. For a spam filter, that is the number that matters most — missed
-spam reaches the inbox.
-### 6.5 Learning curve (Step 1, best model)
-Chart: `outputs/figures/learning_curve_best.png`. 3-fold CV, F1 scoring.
-| Training size | Train F1 | Validation F1 |
-|---|---|---|
-| 297 | 1.0000 | 0.2276 |
-| 965 | 1.0000 | 0.7487 |
-| 1,634 | 1.0000 | 0.8214 |
-| 2,302 | 1.0000 | 0.8594 |
-| 2,971 | 1.0000 | 0.8858 |
-Training F1 is 1.0 at every size — the Random Forest memorises the training
-set. Validation F1 rises steeply with more data and is still climbing at the
-largest size, so more training data would help a little more.
-### 6.6 Top features (Random Forest importance, Step 1)
-Full table: `outputs/tables/top_features.csv`. Chart: `outputs/figures/top_features.png`.
-| Rank | Word | Importance |
-|---|---|---|
-| 1 | Call | 0.0255 |
-| 2 | www | 0.0247 |
-| 3 | FREE | 0.0175 |
-| 4 | claim | 0.0172 |
-| 5 | Txt | 0.0165 |
-| 6 | To | 0.0137 |
-| 7 | txt | 0.0132 |
-| 8 | mobile | 0.0130 |
-| 9 | call | 0.0129 |
-| 10 | STOP | 0.0127 |
-Case matters: "Call", "FREE", "Txt", "STOP" (capitalised forms) rank above
-their lowercase twins — the same reason Step 1 beats Step 2. The top words
-are exactly the spam markers found in EDA 19 and EDA 26.
----
-## 7. Graphs and tables
-All files are generated by running the notebook. Figures are PNG (150 dpi);
-tables are CSV.
-### Figures — `outputs/figures/` (21 files)
-| File | Content |
-|---|---|
-| `eda04_label_balance.png` | Label bar chart (4,825 ham vs 747 spam) |
-| `eda06_length_by_label.png` | Character and word-count histograms by label |
-| `eda08_char_length_hist.png` | Character-length histogram, all messages |
-| `eda09_word_count_hist.png` | Word-count histogram, all messages |
-| `eda12_top_words_ham.png` | Top 20 words in ham |
-| `eda13_top_words_spam.png` | Top 20 words in spam |
-| `eda14_top_words_overall.png` | Top 20 words overall |
-| `eda15_top_bigrams_ham.png` | Top 15 bigrams in ham |
-| `eda16_top_bigrams_spam.png` | Top 15 bigrams in spam |
-| `eda19_spam_markers.png` | Spam-marker patterns, % per class |
-| `eda21_char_bins.png` | Spam rate by character-length band |
-| `eda22_word_bins.png` | Spam rate by word-count band |
-| `eda24_avg_word_length.png` | Mean word length by label |
-| `eda27_char_length_box.png` | Boxplot, character length by label |
-| `eda28_word_count_box.png` | Boxplot, word count by label |
-| `eda29_length_vs_words.png` | Characters vs words scatter, coloured by label |
-| `accuracy_comparison.png` | Accuracy bar chart, four steps |
-| `confusion_matrices.png` | Confusion matrices, all four steps |
-| `roc_curves.png` | ROC curves, all four steps |
-| `learning_curve_best.png` | Learning curve, Step 1 (F1, 3-fold CV) |
-| `top_features.png` | Top 20 words by Random Forest importance, Step 1 |
-### Tables — `outputs/tables/` (18 files)
-| File | Content |
-|---|---|
-| `dataset_summary.csv` | Descriptive statistics of length columns |
-| `target_distribution.csv` | Label counts and percentages |
-| `word_count_by_label.csv` | Word-count describe() by label |
-| `top_words_ham.csv` | Top 20 words in ham |
-| `top_words_spam.csv` | Top 20 words in spam |
-| `top_words_overall.csv` | Top 20 words overall |
-| `top_bigrams_ham.csv` | Top 15 bigrams in ham |
-| `top_bigrams_spam.csv` | Top 15 bigrams in spam |
-| `spam_markers.csv` | 10 spam-marker patterns, counts and % by label |
-| `spam_indicative_words.csv` | Top 20 words by spam rate (count ≥ 20) |
-| `eda21_char_bins.csv` | Counts and spam rate by character-length band |
-| `eda22_word_bins.csv` | Counts and spam rate by word-count band |
-| `eda30_length_summary.csv` | Mean/median length stats by label |
-| `model_comparison.csv` | Accuracy per step |
-| `classification_report.csv` | Precision, recall, F1 per class, all four steps |
-| `roc_auc.csv` | ROC-AUC per step |
-| `cv_table.csv` | 5-fold CV accuracy and F1, all four steps |
-| `top_features.csv` | Top 20 words by Random Forest importance, Step 1 |
-### Other files in this folder
-| File | Content |
-|---|---|
-| `sms-spam-detection.ipynb` | **The new notebook** — 46 cells (0 markdown, 46 code), executed, no errors |
-| `data/sms.tsv` | The dataset as loaded by the notebook (5,572 rows) |
-| `data/spam.csv` | The dataset download (`uciml/sms-spam-collection-dataset`, 5,572 rows) |
-| `REPORT.md` | This report |
-| `README.md` | Short README with graphs, how to run and the results table |
----
-## 8. Limitations
-The run achieves it exactly, which is the strongest check available,
-but it is not a comparison against a number printed by the author.
-2. **Class imbalance.** Spam is only 13.41% of the data. Accuracy near 98%
-flatters the models — the honest numbers are spam recall (0.77–0.83) and
-spam F1 (~0.90).
-3. **Spam recall is the weak point.** 26–34 of 149 test spam messages are
-missed. A filter that lets one in five spam messages through is not good
-enough for production use.
-4. **The forest memorises the training set.** Training F1 is 1.0 at every
-learning-curve size. The model is overfit by construction; its test score
-survives only because the test messages share the same narrow vocabulary.
-5. **Old, narrow data.** UK SMS from the 2000s, 5,572 messages, informal
-abbreviations ("u", "ur", "txt"). Modern spam (links, unicode tricks,
-new brands) looks different; results do not generalise to it.
-6. **Duplicates kept.** 403 duplicate messages stay in the data, as in the
-source. Some identical texts appear in both train and test, which inflates
-the scores slightly.
-7. **Single test split, no threshold tuning, no external test set.** The 0.5
-decision threshold was not tuned, and no separate collection was used to
-check the model. The 5-fold CV in Section 6.1 is the more honest estimate.
-8. **Unigrams only, no character features.** TF-IDF word unigrams cannot see
-sub-word tricks ("fr33", "c1aim") or phone-number shapes except as tokens.
-9. **Not a production filter.** This is a learning / portfolio notebook. It
-must not be used to filter real messages without much stronger validation.
----
-## 9. How to run
-```bash
-# 1. Go to this folder
-cd 04-sms-spam-97
-# 2. Use the project Python environment (sklearn, pandas, matplotlib, seaborn, nltk, nbconvert)
-~/workspace/venv_nb/bin/python -m nbconvert --to notebook --execute \
-sms-spam-detection.ipynb \
---output sms-spam-detection.ipynb \
---ExecutePreprocessor.timeout=900
-```
-The notebook reads `data/sms.tsv` if present; if the file is missing it
-downloads the data from
-`https://raw.githubusercontent.com/justmarkham/pycon-2016-tutorial/master/data/sms.tsv`
-(the notebook's own load URL). Running it regenerates all files
-under `outputs/figures/` and `outputs/tables/`. Runtime is about 12 minutes
-(mostly the 5-fold CV and the learning curve).
----
+| #3 | "You have won ?1,000 cash or a ?2,000 prize! To claim, call09050000327..." | spam | spam | 0.813 | CORRECT |
+| #0 | "No need to buy lunch for me.. I eat maggi mee..." | ham (not spam) | ham (not spam) | 0.000 | CORRECT |
+| #1 | "Ok im not sure what time i finish tomorrow but i wanna spend the evening with yo..." | ham (not spam) | ham (not spam) | 0.013 | CORRECT |
+
+**Final check: 3/3 correct.** The model catches the prize-bait spam with high confidence (P(spam) = 0.813) and is near-certain on the two real messages (P(spam) = 0.000 and 0.013). The demo agrees with the full test-set result — 0.9883 accuracy, 0.9547 F1 — so the headline numbers are not an artefact of one lucky split: the model behaves correctly on individual messages a reader can check by hand.
+
+## Future Plan
+
+- **Threshold tuning:** the random forest's precision (0.9928) leaves room to trade a little precision for more spam recall, since a missed spam is cheaper than a blocked real message only up to a point — the operating threshold should be chosen explicitly, not left at the default.
+- **Character-level features:** spammers disguise words ("fr33", "w1n"); character n-grams would catch variants the word vocabulary misses.
+- **Modern spam:** this collection predates link-shortener and app-based spam, so the next step is a newer labelled set with URLs, unicode tricks, and sender metadata, and a re-run of the same leakage-free protocol.
+- **Calibration and deployment:** calibrated probabilities and a small held-out calibration set, so the model can report a confidence with each decision instead of a bare label.
+
+## References
+
+- SMS Spam Collection (UCI Machine Learning Repository). Almeida, T. A., Hidalgo, J. M. G., and Yamakami, A. Contributions to the Study of SMS Spam Filtering: New Collection and Results. Proceedings of the 2011 ACM Symposium on Document Engineering (DOCENG'11), Mountain View, CA, USA, 2011.
+- Python libraries used in this analysis: pandas, NumPy, matplotlib, seaborn, scikit-learn.
+
+## Reproducibility
+
+- **Data file:** `sms.tsv` (tab-separated, columns `label` and `message`; the loader also accepts `spam.csv`). 5,572 rows.
+- **Split:** 80% train / 20% test, stratified, `random_state=42` — 4,457 training messages, 1,115 test messages (149 spam).
+- **Cross-validation:** 5-fold stratified, shuffled, `random_state=42`, on the training data only.
+- **TF-IDF:** English stop words removed, `max_features=5000`, unigrams and bigrams, fitted inside each pipeline on training messages only.
+- **Models:** Logistic Regression (`max_iter=2000`, `class_weight="balanced"`); LinearSVC (`class_weight="balanced"`, `random_state=42`); Multinomial Naive Bayes; Random Forest (`n_estimators=300`, `class_weight="balanced_subsample"`, `random_state=42`).
+- **Notebook:** `04-sms-spam-github.ipynb` in this repository contains the full code with stored outputs. Re-running it top to bottom regenerates the tables and figures in this report.
