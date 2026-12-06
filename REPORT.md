@@ -1,4 +1,4 @@
-# SMS Spam Detection — Original Analysis
+# SMS Spam Detection
 
 SMS Spam Detection with Leakage-Free Text Pipelines and Hand-Built Spam-Signal Features
 
@@ -149,7 +149,7 @@ The spam list reads like a spammer's phrasebook — prize language, phone number
 ### Cross-validation vs held-out test
 
 | Model | CV accuracy | Test accuracy | CV F1 | Test F1 | CV spam recall | Test spam recall |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|
 | Random Forest (hand only) | 0.9854 | 0.9883 | 0.9436 | 0.9547 | 0.9115 | 0.9195 |
 | LogReg (TF-IDF + hand) | 0.9829 | 0.9830 | 0.9347 | 0.9356 | 0.9080 | 0.9262 |
 | LinearSVC (TF-IDF + hand) | 0.9713 | 0.9776 | 0.8862 | 0.9141 | 0.8311 | 0.8926 |
