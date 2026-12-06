@@ -108,7 +108,7 @@ Best model on F1: **Random Forest (hand only)** — 0.9883 accuracy, 0.9928 prec
 Classification report for the best model (Random Forest, hand only) on the test set:
 
 | Class | Precision | Recall | F1-score | Support |
-|---|---|---|---|
+|---|---|---|---|---|
 | Ham (0) | 0.9877 | 0.9990 | 0.9933 | 966 |
 | Spam (1) | 0.9928 | 0.9195 | 0.9547 | 149 |
 | Accuracy | | | 0.9883 | 1,115 |
@@ -149,7 +149,7 @@ The spam list reads like a spammer's phrasebook — prize language, phone number
 ### Cross-validation vs held-out test
 
 | Model | CV accuracy | Test accuracy | CV F1 | Test F1 | CV spam recall | Test spam recall |
-|---|---|---|---|---|
+|---|---|---|---|---|---|---|
 | Random Forest (hand only) | 0.9854 | 0.9883 | 0.9436 | 0.9547 | 0.9115 | 0.9195 |
 | LogReg (TF-IDF + hand) | 0.9829 | 0.9830 | 0.9347 | 0.9356 | 0.9080 | 0.9262 |
 | LinearSVC (TF-IDF + hand) | 0.9713 | 0.9776 | 0.8862 | 0.9141 | 0.8311 | 0.8926 |
